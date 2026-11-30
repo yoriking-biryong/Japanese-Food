@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>전체 기록 백업·가져오기 · 일식 연습장</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .transfer-page{max-width:900px;margin:40px auto;padding:0 20px 60px;color:#263f75;font-size:16px;line-height:1.7}
+    .transfer-page h1{font-size:28px;margin:20px 0 10px}.transfer-page h2{font-size:21px;margin:0 0 10px}
+    .transfer-page section{background:#fff;border:1px solid #d2def0;border-radius:14px;padding:24px;margin:24px 0}
+    .transfer-page button,.transfer-page input{font:inherit}.transfer-page button{padding:12px 18px;border-radius:8px;cursor:pointer}
+    .transfer-page button:disabled{opacity:.5;cursor:not-allowed}.transfer-page input[type=file]{display:block;max-width:100%;margin:12px 0}
+    .transfer-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px 22px;margin:18px 0}
+    .transfer-counts>div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #edf1f7;padding:6px 0}
+    .transfer-counts dd{font-weight:700;margin:0;white-space:nowrap}
+    #replace-warning{background:#fff6e2;padding:16px;border-radius:10px;margin:18px 0}#replace-warning label{display:block;font-weight:700}
+    #transfer-status:not(:empty){padding:16px;border-radius:10px;background:#edf6ef}#transfer-status.error{background:#fff0ee;color:#9a3026}
+    .transfer-page [hidden]{display:none!important}.transfer-page a{text-decoration:underline;text-underline-offset:4px}
+  </style>
+  <script defer src="study-transfer.js"></script>
+</head>
+<body>
+  <main class="transfer-page">
+    <a href="index.html?view=notes">내 학습 노트</a>
+    <h1>전체 기록 백업·가져오기</h1>
+    <p>형광펜·분홍 표시·나만의 메모·직접 쓴 글을 한 파일로 옮겨요.<br>수정 요약, 학습 완료, 오답, 진행 중인 연습과 치수·그릇 연습 기록도 포함합니다.</p>
+    <p><strong>사이트 파일을 GitHub에 올리는 것만으로 개인 기록은 옮겨지지 않습니다.</strong> 기존 사이트에서 백업한 뒤, 새 사이트에서 그 파일을 가져오세요.</p>
+    <section aria-labelledby="export-heading">
+      <h2 id="export-heading">현재 기록 저장하기</h2>
+      <dl id="current-counts" class="transfer-counts"></dl>
+      <button type="button" class="primary" id="export-records">전체 기록 파일 다운로드</button>
+      <p>개인 기록 JSON은 GitHub 업로드 폴더와 별도로 보관하세요. 사진과 레시피는 사이트 파일에 들어 있습니다.</p>
+    </section>
+    <section aria-labelledby="import-heading">
+      <h2 id="import-heading">새 사이트로 가져오기</h2>
+      <p>같은 사이트의 다른 학습 창은 닫은 후 가져오세요. 파일을 고르면 저장하기 전에 내용을 확인할 수 있습니다.</p>
+      <label for="import-records">전체 기록 백업 파일 (JSON)</label>
+      <input type="file" id="import-records" accept="application/json,.json">
+      <div id="import-preview" hidden>
+        <p id="file-info"></p>
+        <dl id="incoming-counts" class="transfer-counts"></dl>
+        <div id="replace-warning" hidden>
+          <p>아래 묶음에는 서로 다른 기존 기록이 있습니다. <strong>해당 묶음 전체가 백업 파일의 내용으로 바뀝니다.</strong> 가져오기 전에 현재 기록도 별도 파일로 다운로드합니다.</p>
+          <ul id="conflict-list"></ul>
+          <label><input type="checkbox" id="confirm-replace"> 위 묶음의 기존 기록을 백업 파일 내용으로 교체합니다.</label>
+        </div>
+        <p>백업에 들어 있지 않은 기록 묶음은 그대로 유지합니다.</p>
+        <button type="button" class="primary" id="apply-records">확인한 전체 기록 가져오기</button>
+      </div>
+    </section>
+    <p id="transfer-status" role="status" aria-live="polite"></p>
+    <p id="return-to-study" hidden><a href="index.html?view=notes">내 학습 노트에서 확인하기</a></p>
+  </main>
+</body>
+</html>
