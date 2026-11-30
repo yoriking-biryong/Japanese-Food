@@ -75,18 +75,19 @@ window.MenuPractice = (() => {
     const result=compareWriting(text,menu.steps),checks=mentions(text,menu.id);
     comparisons.set(menu.id,{text,steps:[...menu.steps]});
     const highlight=window.ComparisonHighlights;
-    const ownWriting=result.rows.map((row,line)=>`<li class="menu-writing-step" data-comparison-own-row="${line}"><header class="menu-writing-step-head"><strong>내가 쓴 ${line+1}번째 문장</strong><span class="menu-writing-state">${Number.isInteger(row.step)?`수업 ${row.step+1}단계와 연결`:'연결 단계 확인 필요'}</span>${row.status==='order'?'<span class="menu-writing-order">내 글 순서 확인</span>':''}</header>${highlight.temporaryWriting(menu,row.text,line,result.rows.slice(0,line).filter(x=>x.text===row.text).length)}</li>`).join('');
+    const ownWriting=result.rows.map((row,line)=>`<li class="menu-writing-step" data-comparison-own-row="${line}"><header class="menu-writing-step-head"><strong>내가 쓴 ${line+1}번째 문장</strong><span class="menu-writing-state">${Number.isInteger(row.step)?`수업 ${row.step+1}단계와 연결`:'연결 단계 확인 필요'}</span>${row.status==='order'?'<span class="menu-writing-order">내 글 순서 확인</span>':''}</header>${highlight.temporaryWriting(menu,row.text,line,result.rows.slice(0,line).filter(x=>x.text===row.text).length)}<span class="menu-practice-kicker">${Number.isInteger(row.step)?`오른쪽의 수업 ${row.step+1}단계와 비교`:'오른쪽 수업 단계에서 해당 작업을 확인하세요.'}</span></li>`).join('');
     const sequence=result.matches.map(match=>{
       const i=match.step,row=match.line>=0?result.rows[match.line]:null;
       return `<li class="menu-writing-step ${row?'is-linked':'is-unlinked'}" data-comparison-row="${i}">
         <header class="menu-writing-step-head"><strong>수업 ${i+1}단계</strong><span class="menu-writing-state">${row?'내 글과 연결됨':'내 글에서 연결하지 못한 단계'}</span>${row?.status==='order'?'<span class="menu-writing-order">내 글 순서 확인</span>':''}</header>
-        ${row?`<span class="menu-practice-kicker">왼쪽의 ${match.line+1}번째 문장과 비교</span>${highlight.missingStep(menu,i)}`:`<span class="menu-practice-kicker">빠뜨렸는지, 다른 문장에 합쳐 썼는지 확인하세요.</span>${highlight.missingStep(menu,i)}`}
+        ${highlight.missingStep(menu,i)}<span class="menu-practice-kicker">${row?`왼쪽의 ${match.line+1}번째 문장과 비교`:'빠뜨렸는지, 다른 문장에 합쳐 썼는지 확인하세요.'}</span>
       </li>`;
     }).join('');
     return `<div class="menu-writing-result" tabindex="-1">
       <h4>내 글과 수업 레시피 비교</h4><p class="menu-practice-muted">${result.matched} / ${menu.steps.length}단계와 비슷한 표현을 찾았습니다. 단어 기반 참고 비교이며, 조리의 정답 판정은 아닙니다. 동시에 할 수 있는 준비는 순서가 달라도 괜찮습니다.</p>
       ${highlight.toolbar(true)}<h5>먼저 확인할 핵심</h5><p class="menu-practice-muted">관련 단어의 언급 여부만 확인합니다. ‘언급 찾음’이어도 용량·순서·부정 표현은 아래 수업 문장과 비교해 주세요.</p>
       <ul class="menu-writing-checklist">${checks.map(c=>`<li class="${c.mentioned?'is-mentioned':'needs-review'}"><span>${c.mentioned?'언급 찾음':'다시 확인'}</span><div><strong>${esc(c.fact.label)}</strong>${highlight.fact(menu,c.fact)}</div></li>`).join('')}</ul>
+      ${result.missing.length?'':'<p class="menu-writing-complete">모든 수업 단계와 비슷한 문장을 찾았습니다. 양념·분량과 마무리도 확인해 주세요.</p>'}
       <div class="menu-writing-split" aria-label="내 글과 전체 수업 단계 나란히 비교">
         <section class="menu-writing-pane" aria-labelledby="writing-own-title-${menu.id}">
           <header class="menu-writing-pane-head"><h5 id="writing-own-title-${menu.id}">내가 쓴 글</h5><p>작성한 순서 그대로 · ${result.lines.length}문장</p><p>드래그·다시 드래그 → 분홍 표시 · 표시 더블클릭 → 지우기<br>내용이 같은 문장의 표시는 다시 비교하거나 새로고침해도 유지합니다.</p><span class="screen-reader" data-comparison-status role="status" aria-live="polite"></span></header>
@@ -94,7 +95,7 @@ window.MenuPractice = (() => {
         </section>
         <section class="menu-writing-pane menu-writing-flow" aria-labelledby="writing-flow-title-${menu.id}">
           <header class="menu-writing-pane-head"><h5 id="writing-flow-title-${menu.id}">전체 수업 단계</h5><p class="menu-writing-legend"><span>내 글과 연결됨 ${result.matched}개</span><span class="is-unlinked">연결하지 못함 ${result.missing.length}개</span></p><p>드래그·다시 드래그 → 분홍 표시 · 표시 더블클릭 → 지우기<br>내용이 같은 단계의 표시는 다시 비교하거나 새로고침해도 유지합니다.</p><span class="screen-reader" data-comparison-status role="status" aria-live="polite"></span></header>
-          <div class="menu-writing-pane-body" role="region" aria-labelledby="writing-flow-title-${menu.id}" tabindex="0">${result.missing.length?'':'<p class="menu-writing-complete">모든 수업 단계와 비슷한 문장을 찾았습니다. 양념·분량과 마무리도 확인해 주세요.</p>'}<ol class="menu-writing-sequence">${sequence}</ol></div>
+          <div class="menu-writing-pane-body" role="region" aria-labelledby="writing-flow-title-${menu.id}" tabindex="0"><ol class="menu-writing-sequence">${sequence}</ol></div>
         </section>
       </div>
     </div>`;
@@ -118,7 +119,7 @@ window.MenuPractice = (() => {
   document.addEventListener('click',event=>{
     const button=event.target.closest('button');if(!button)return;
     if(button.hasAttribute('data-menu-practice-start')){
-      const scope=button.closest('dialog'),target=scope?.querySelector(`[data-lesson-mode="${button.dataset.menuPracticeStart}"]`);
+      const scope=button.closest('[data-recipe-page],dialog'),target=scope?.querySelector(`[data-lesson-mode="${button.dataset.menuPracticeStart}"]`);
       target?.click();target?.scrollIntoView({block:'start',behavior:'smooth'});target?.focus({preventScroll:true});return;
     }
     const root=button.closest('[data-lesson-menu]');if(!root)return;const menu=menus.get(root.dataset.lessonMenu);if(!menu)return;

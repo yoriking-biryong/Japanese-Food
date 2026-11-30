@@ -7,3 +7,20 @@
 .lesson-plate-finish{margin-top:24px;padding:20px;border:1px solid #b9cce5;border-radius:12px;background:#f0f5fc}.lesson-plate-finish h4{margin:8px 0 0;color:#263f75;font-size:1rem}.lesson-plate-finish .lesson-small{margin:8px 0 14px}.lesson-plate-result{font-size:.86rem;line-height:1.7;color:#35547e}.lesson-plate-result:empty{display:none}.lesson-plate-finish button{white-space:normal}
 
 .lesson-order-comparison{margin-top:10px;padding:12px 14px;border-left:3px solid #365d99;border-radius:0 7px 7px 0;background:#fff;overflow-wrap:anywhere}.lesson-order-comparison>strong{display:block;font-size:.76rem;color:#294d89}.lesson-order-comparison>p{margin:5px 0 0;color:#22344d}
+
+.lesson-step-photo{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin:12px 0 0;padding:14px;background:#f3f6fa;border:1px solid #dce4ef;border-radius:8px}.lesson-step-photo img{display:block;width:162px;max-width:100%;height:auto;border-radius:5px}.lesson-step-photo figcaption{flex:1;min-width:150px;font-size:.8rem;line-height:1.7;color:#52647c}
+.lesson-multiline{white-space:pre-line}
+.lesson-step-photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.lesson-step-photos .lesson-step-photo{display:block;margin:0;min-width:0}
+.lesson-step-photos .lesson-step-photo img{width:100%;max-width:360px;height:250px;object-fit:contain;object-position:left center}
+.lesson-step-photos figcaption{margin-top:12px}
+@media(max-width:620px){.lesson-step-photos{grid-template-columns:1fr}.lesson-step-photos .lesson-step-photo img{height:auto;max-height:280px}}
+.lesson-photo-text{margin:1em 0;line-height:1.8}
+.lesson-photo-hint{display:inline;margin:0;padding:0;border:0;background:transparent}
+.lesson-photo-hint>summary{display:inline;list-style:none;color:#2d5489;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;cursor:pointer;font-weight:600}
+.lesson-photo-hint>summary::-webkit-details-marker{display:none}
+.lesson-photo-hint>summary:hover{color:#183961}
+.lesson-photo-hint>summary:focus-visible{outline:2px solid #365d99;outline-offset:4px;border-radius:2px}
+.lesson-inline-photo{display:block;margin:12px 0;padding:14px;border-left:3px solid #7a99c4;background:#f3f6fa;border-radius:0 8px 8px 0;white-space:normal}
+.lesson-inline-photo img{display:block;width:auto;max-width:100%;height:auto;max-height:340px;object-fit:contain}
+.lesson-photo-quiz{width:auto;margin:8px 0;font-size:.85rem}

@@ -86,7 +86,7 @@ window.RecipeHighlights = (() => {
   function decorate(ref,html){
     const item=marks.target(ref);if(!item)return html;
     const template=document.createElement('template');template.innerHTML=html;
-    const root=template.content.querySelector('.blank-launch > span')||template.content.querySelector('p');if(!root)return html;
+    const root=template.content.querySelector('[data-lesson-photo-text]')||template.content.querySelector('.blank-launch > span')||template.content.querySelector('p');if(!root)return html;
     root.setAttribute('data-recipe-selectable','');
     root.querySelectorAll('mark.recipe-highlight').forEach(el=>el.replaceWith(document.createTextNode(el.textContent)));
     root.normalize();

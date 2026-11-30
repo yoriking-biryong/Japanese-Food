@@ -25,9 +25,31 @@ window.LessonStudy = (() => {
   return shuffle([...new Set(values)].filter((s,i)=>!i||unit!=='컵'||cupValue(s)!==cupValue(answer)).slice(0,4));
  }
  function trigger(text,label='수업 레시피',menuIds=[]){
+  const links=(Array.isArray(menuIds)?menuIds:[menuIds]).flatMap(id=>Object.values(menus.get(id)?.stepPhotos||{}).flat()).filter(photo=>photo.phrase&&text.includes(photo.phrase)).filter((photo,index,all)=>all.findIndex(other=>other.src===photo.src&&other.phrase===photo.phrase)===index);
+  if(links.length)return photoText(text,label,menuIds,links);
   const html=window.RecipeReference?.format(menuIds,text)||esc(text);
-  if(!parse(text,'all').length)return `<p>${html}</p>`;
-  return `<button type="button" class="blank-launch lesson-blank-launch" data-lesson-blank="${esc(text)}" data-lesson-label="${esc(label)}"><span>${html}</span><small>계량 T·t · 치수 · 시간 · 불세기 · 양념 빈칸 맞히기 ↗</small></button>`;
+  const multiline=text.includes('\n')?' class="lesson-multiline"':'';
+  if(!parse(text,'all').length)return `<p${multiline}>${html}</p>`;
+  return `<button type="button" class="blank-launch lesson-blank-launch" data-lesson-blank="${esc(text)}" data-lesson-label="${esc(label)}"><span${multiline}>${html}</span><small>계량 T·t · 치수 · 시간 · 불세기 · 양념 빈칸 맞히기 ↗</small></button>`;
+ }
+ function photoText(text,label,menuIds,photos){
+  const format=value=>window.RecipeReference?.format(menuIds,value)||esc(value);
+  let cursor=0;
+  const groups=new Map();
+  for(const photo of photos){if(!groups.has(photo.phrase))groups.set(photo.phrase,[]);groups.get(photo.phrase).push(photo);}
+  const content=[...groups].sort(([a],[b])=>text.indexOf(a)-text.indexOf(b)).map(([phrase,group])=>{
+   const start=text.indexOf(phrase),before=format(text.slice(cursor,start));cursor=start+phrase.length;
+   const figures=group.map(photo=>`<figure class="lesson-inline-photo"><img src="${esc(photo.src)}" alt="${esc(photo.alt)}" width="${photo.width}" height="${photo.height}" loading="lazy" decoding="async"></figure>`).join('');
+   return before+`<details class="lesson-photo-hint"><summary title="눌러서 관련 사진 펼치기">${format(phrase)}</summary>${figures}</details>`;
+  }).join('')+format(text.slice(cursor));
+  const quiz=parse(text,'all').length?`<button type="button" class="blank-launch lesson-photo-quiz" data-lesson-blank="${esc(text)}" data-lesson-label="${esc(label)}">이 단계 계량·치수·시간·불세기 빈칸 맞히기</button>`:'';
+  return `<div class="lesson-photo-text lesson-multiline" data-lesson-photo-text>${content}</div>${quiz}`;
+ }
+ function stepPhoto(menu,index){
+  const entry=menu.stepPhotos?.[index+1];if(!entry)return '';
+  const photos=(Array.isArray(entry)?entry:[entry]).filter(photo=>!photo.phrase||!menu.steps[index].includes(photo.phrase));if(!photos.length)return '';
+  const figures=photos.map(photo=>`<figure class="lesson-step-photo"><img src="${esc(photo.src)}" alt="${esc(photo.alt)}" width="${photo.width||162}" height="${photo.height||116}" loading="lazy" decoding="async"><figcaption>${esc(photo.caption)}</figcaption></figure>`).join('');
+  return Array.isArray(entry)?`<div class="lesson-step-photos" aria-label="손질 과정 참고 사진">${figures}</div>`:figures;
  }
  function rows(items,menu,kind,interactive){return items.map(([label,text,steps],index)=>{
   let content=interactive&&window.SummaryQuiz?window.SummaryQuiz.trigger(menu,kind,index,text,label):`<p><strong>${window.SummaryReference?.format(menu.id,kind,index,text)||esc(text)}</strong></p>`;
@@ -58,7 +80,7 @@ window.LessonStudy = (() => {
    if(root.isConnected){root.querySelector('[data-lesson-plate-finish]').outerHTML=plateSummary(menu);root.querySelector('[data-lesson-plate]').focus({preventScroll:true});}
   },{dimensions:0,completeLabel:'한 메뉴 공부로 돌아가기'});
  }
- function render(menu){const s=state(menu);return `<section class="lesson-study" data-lesson-menu="${menu.id}" aria-label="${esc(menu.name)} 한 메뉴 공부"><p class="lesson-intro">한 메뉴씩 읽고, 순서를 맞히거나 직접 써서 비교하세요. 핵심 카드게임으로 준비·타이밍·마무리도 확인할 수 있어요.</p><div class="lesson-mode-buttons" role="group" aria-label="한 메뉴 공부 방식">${[['read','레시피 읽기'],['summary','소스·치수 한눈에'],['order','순서 맞히기'],['write','직접 쓰고 비교'],['keywords','핵심 카드게임']].map(([key,label])=>`<button type="button" data-lesson-mode="${key}" aria-pressed="${s.mode===key}">${label}</button>`).join('')}</div><div class="lesson-panel" data-lesson-panel="read" ${s.mode==='read'?'':'hidden'}><p class="lesson-small">설명을 누르면 계량·cm·시간·불세기가 빈칸으로 나와요. 양념 이름도 함께 가릴 수 있어요.</p>${window.SummaryReference?.legend()||''}${window.RecipeMarks?.toolbar()||''}<ol class="lesson-sequence">${menu.steps.map((text,i)=>`<li>${window.RecipeMarks?window.RecipeMarks.wrap('menu',menu.id,i,trigger(text,menu.name+' · '+(i+1)+'번 설명',menu.id)):trigger(text,menu.name+' · '+(i+1)+'번 설명',menu.id)}</li>`).join('')}</ol></div><div class="lesson-panel" data-lesson-panel="summary" ${s.mode==='summary'?'':'hidden'}>${summary(menu,{interactive:true})}<a class="lesson-sheet-link" href="lesson-summary.html" target="_blank" rel="noopener">19개 메뉴 전체 정리본 · 인쇄 보기 ↗</a></div><div class="lesson-panel" data-lesson-panel="order" ${s.mode==='order'?'':'hidden'}>${orderContent(menu,s.order)}</div><div class="lesson-panel" data-lesson-panel="write" ${s.mode==='write'?'':'hidden'}>${window.MenuPractice?.renderWrite(menu)||''}</div><div class="lesson-panel" data-lesson-panel="keywords" ${s.mode==='keywords'?'':'hidden'}>${window.MenuPractice?.renderGame(menu)||''}</div>${plateSummary(menu)}</section>`;}
+ function render(menu){const s=state(menu);return `<section class="lesson-study" data-lesson-menu="${menu.id}" aria-label="${esc(menu.name)} 한 메뉴 공부"><p class="lesson-intro">한 메뉴씩 읽고, 순서를 맞히거나 직접 써서 비교하세요. 핵심 카드게임으로 준비·타이밍·마무리도 확인할 수 있어요.</p><div class="lesson-mode-buttons" role="group" aria-label="한 메뉴 공부 방식">${[['read','레시피 읽기'],['summary','소스·치수 한눈에'],['order','순서 맞히기'],['write','직접 쓰고 비교'],['keywords','핵심 카드게임']].map(([key,label])=>`<button type="button" data-lesson-mode="${key}" aria-pressed="${s.mode===key}">${label}</button>`).join('')}</div><div class="lesson-panel" data-lesson-panel="read" ${s.mode==='read'?'':'hidden'}><p class="lesson-small">설명을 누르면 계량·cm·시간·불세기가 빈칸으로 나와요. 양념 이름도 함께 가릴 수 있어요.</p>${window.SummaryReference?.legend()||''}${window.RecipeMarks?.toolbar()||''}<ol class="lesson-sequence">${menu.steps.map((text,i)=>`<li>${window.RecipeMarks?window.RecipeMarks.wrap('menu',menu.id,i,trigger(text,menu.name+' · '+(i+1)+'번 설명',menu.id)):trigger(text,menu.name+' · '+(i+1)+'번 설명',menu.id)}${stepPhoto(menu,i)}</li>`).join('')}</ol></div><div class="lesson-panel" data-lesson-panel="summary" ${s.mode==='summary'?'':'hidden'}>${summary(menu,{interactive:true})}<a class="lesson-sheet-link" href="lesson-summary.html" target="_blank" rel="noopener">19개 메뉴 전체 정리본 · 인쇄 보기 ↗</a></div><div class="lesson-panel" data-lesson-panel="order" ${s.mode==='order'?'':'hidden'}>${orderContent(menu,s.order)}</div><div class="lesson-panel" data-lesson-panel="write" ${s.mode==='write'?'':'hidden'}>${window.MenuPractice?.renderWrite(menu)||''}</div><div class="lesson-panel" data-lesson-panel="keywords" ${s.mode==='keywords'?'':'hidden'}>${window.MenuPractice?.renderGame(menu)||''}</div>${plateSummary(menu)}</section>`;}
  let dialog,quiz,opener;
  const kindLabel=b=>window.SummaryQuiz?.kindLabel(b)||(b.kind==='measure'?'계량':base.kindLabel(b));
  function quizBody(){

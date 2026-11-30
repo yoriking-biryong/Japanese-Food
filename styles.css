@@ -28,3 +28,12 @@ dialog{width:min(660px,calc(100% - 28px));max-height:88vh;max-height:88dvh;paddi
 .sorting-requirements-menu .requirements{font-size:.9rem;margin:12px 0 0;padding-left:20px}
 .sorting-requirements-menu .requirements li+li{margin-top:7px}
 @media(max-width:600px){.sorting-requirements-grid{grid-template-columns:1fr;gap:12px}.sorting-requirements>summary{padding:14px 15px}.sorting-requirements>summary small{display:block;margin:3px 0 0 18px}.sorting-requirements-content{padding:14px 15px 15px}.sorting-requirements-menu{padding:14px}}
+
+.reviewed-toggle[aria-pressed="false"]{background:#f5f7fa;color:var(--muted)}
+.reviewed-toggle[aria-pressed="true"]{border-color:#a8cdbb}
+
+.recipe-page-nav{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+.recipe-page-heading{margin-bottom:24px}
+.recipe-page-heading .detail-meta{margin-top:16px}
+.recipe-page{min-width:0}
+.recipe-page-actions{display:flex;justify-content:flex-start;margin-top:24px}
