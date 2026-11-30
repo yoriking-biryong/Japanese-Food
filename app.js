@@ -100,12 +100,31 @@
     }catch{storageIssue='저장된 데이터를 읽지 못했습니다. 이번 화면은 기본 상태로 열었어요.';return clean;}
   };
   let data=load(), view='practice', guideQuery='', guideCategory='전체', noteTab='highlights', toastTimeout, lastFocus;
+  let detailId=null;
+  const siteTitle=document.title;
   let previewMinutes=data.selected.reduce((n,id)=>n+byId.get(id).minutes,0);
   const save = () => {
     try{localStorage.setItem(KEY,JSON.stringify(data));return true;}
     catch{toast('브라우저에 저장할 수 없습니다. 현재 창에서는 계속 연습할 수 있어요.');return false;}
   };
   function toast(message){const box=$('#toast');box.textContent=message;box.classList.add('show');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>box.classList.remove('show'),4200);}
+  function setReviewed(id,checked){
+    if(!byId.has(id))return false;
+    const set=new Set(data.reviewed);checked?set.add(id):set.delete(id);data.reviewed=[...set];
+    const saved=save(),counter=$('[data-reviewed-count]');
+    if(counter)counter.textContent=`${data.reviewed.length} / ${menus.length} 학습 완료`;
+    document.querySelectorAll(`[data-action="toggle-reviewed"][data-id="${id}"]`).forEach(button=>{
+      button.setAttribute('aria-pressed',String(checked));
+      button.textContent=checked?'✓ 학습 완료':'미완료';
+      button.title=checked?'다시 누르면 학습 완료 해제':'누르면 학습 완료로 표시';
+    });
+    document.querySelectorAll(`[data-reviewed="${id}"]`).forEach(input=>{input.checked=checked;});
+    return saved;
+  }
+  function reviewedButton(menu){
+    const checked=data.reviewed.includes(menu.id);
+    return `<button type="button" class="tag reviewed-toggle" data-action="toggle-reviewed" data-id="${menu.id}" aria-pressed="${checked}" aria-label="${esc(menu.name)} 학습 완료" title="${checked?'다시 누르면 학습 완료 해제':'누르면 학습 완료로 표시'}">${checked?'✓ 학습 완료':'미완료'}</button>`;
+  }
   const action = (name,label,cls='',attrs='') => `<button type="button" class="${cls}" data-action="${name}" ${attrs}>${label}</button>`;
   const selectedMenus = () => data.selected.map(id=>byId.get(id));
   const zoneLabel = (zone,pair) => zone==='both'?'공통':zone==='A'?byId.get(pair[0]).name:zone==='B'?byId.get(pair[1]).name:'미분류';
@@ -120,8 +139,10 @@
   }
   function closeDialog(){$('#dialog').close();}
   function render(focus=false){
-    document.querySelectorAll('[data-nav]').forEach(b=>{b.classList.toggle('active',b.dataset.nav===view);if(b.dataset.nav===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
-    if(view==='guide')renderGuide();else if(view==='notes')renderNotes();else if(view==='session'&&data.session)renderSession();else renderHome();
+    const activeView=view==='recipe'?'guide':view;
+    document.title=view==='recipe'?`${byId.get(detailId).name} · ${siteTitle}`:siteTitle;
+    document.querySelectorAll('[data-nav]').forEach(b=>{b.classList.toggle('active',b.dataset.nav===activeView);if(b.dataset.nav===activeView)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+    if(view==='recipe')renderDetail();else if(view==='guide')renderGuide();else if(view==='notes')renderNotes();else if(view==='session'&&data.session)renderSession();else renderHome();
     if(focus){$('#main').focus({preventScroll:true});window.scrollTo({top:0});}
   }
   function photoRecallControls(){
@@ -148,21 +169,26 @@
     window.QnetSchedule?.mount(document.getElementById('qnet-schedule'));
   }
   function renderGuide(){
-    $('#main').innerHTML=`<div class="page-head"><div><div class="eyebrow">RECIPE INDEX</div><h1>메뉴 도감</h1><p>메뉴 이름을 보고 완성 모습을 떠올린 뒤, ‘사진 보기’를 눌러 확인하세요. 이름과 사진은 따로 가릴 수 있어요.</p></div><span class="badge">${data.reviewed.length} / ${menus.length} 학습 완료</span></div><div class="toolbar"><label class="screen-reader" for="menu-search">메뉴 또는 재료 검색</label><input type="search" id="menu-search" placeholder="메뉴 또는 재료 검색" value="${esc(guideQuery)}" autocomplete="off"><label class="screen-reader" for="category">조리 분류</label><select id="category">${['전체',...new Set(menus.map(m=>m.category))].map(x=>`<option ${guideCategory===x?'selected':''}>${x}</option>`).join('')}</select> </div>${photoRecallControls()}<div id="catalog"></div>`;
+    $('#main').innerHTML=`<div class="page-head"><div><div class="eyebrow">RECIPE INDEX</div><h1>메뉴 도감</h1><p>메뉴 이름을 보고 완성 모습을 떠올린 뒤, ‘사진 보기’를 눌러 확인하세요. 이름과 사진은 따로 가릴 수 있어요.</p></div><span class="badge" data-reviewed-count>${data.reviewed.length} / ${menus.length} 학습 완료</span></div><div class="toolbar"><label class="screen-reader" for="menu-search">메뉴 또는 재료 검색</label><input type="search" id="menu-search" placeholder="메뉴 또는 재료 검색" value="${esc(guideQuery)}" autocomplete="off"><label class="screen-reader" for="category">조리 분류</label><select id="category">${['전체',...new Set(menus.map(m=>m.category))].map(x=>`<option ${guideCategory===x?'selected':''}>${x}</option>`).join('')}</select> </div>${photoRecallControls()}<div id="catalog"></div>`;
     renderCatalog();
   }
   function renderCatalog(){
     const q=guideQuery.replace(/\s/g,'').toLowerCase();
     const found=menus.filter(m=>(guideCategory==='전체'||m.category===guideCategory)&&(!q||`${m.name} ${m.ingredients.map(x=>x.name).join(' ')}`.replace(/\s/g,'').toLowerCase().includes(q)));
-    $('#catalog').innerHTML=found.length?`<div class="catalog">${found.map(m=>`<article class="menu-item"><div class="row between"><span class="small muted">${String(m.number).padStart(2,'0')} / ${m.category}</span>${data.reviewed.includes(m.id)?'<span class="tag">학습 완료</span>':''}</div>${photoRecall(m,`<p class="small muted" data-focus-menu="${m.id}">${window.SummaryEditor.html(m)}</p><div class="item-bottom"><span>◷ ${m.minutes}분</span><button type="button" class="text-button" data-action="detail" data-id="${m.id}">${data.notes[m.id]?'메모·레시피 보기':'레시피 보기'} ↗</button></div>`)}</article>`).join('')}</div>`:`<div class="empty"><h2>일치하는 메뉴가 없어요</h2><p>다른 이름이나 재료로 검색해 보세요.</p>${action('clear-search','검색 초기화')}</div>`;
+    $('#catalog').innerHTML=found.length?`<div class="catalog">${found.map(m=>`<article class="menu-item"><div class="row between"><span class="small muted">${String(m.number).padStart(2,'0')} / ${m.category}</span>${reviewedButton(m)}</div>${photoRecall(m,`<p class="small muted" data-focus-menu="${m.id}">${window.SummaryEditor.html(m)}</p><div class="item-bottom"><span>◷ ${m.minutes}분</span><button type="button" class="text-button" data-action="detail" data-id="${m.id}">${data.notes[m.id]?'메모·레시피 보기':'레시피 보기'} ↗</button></div>`)}</article>`).join('')}</div>`:`<div class="empty"><h2>일치하는 메뉴가 없어요</h2><p>다른 이름이나 재료로 검색해 보세요.</p>${action('clear-search','검색 초기화')}</div>`;
   }
   function detail(id){
+    if(!byId.has(id))return;
+    detailId=id;navigate('recipe');
+  }
+  function renderDetail(){
+    const id=detailId;
     const m=byId.get(id);if(!m)return;
-    openDialog(esc(m.name),`<div class="detail-meta"><span class="badge">${m.category}</span><span class="badge">과제 시간 ${m.minutes}분</span><span class="badge">공개과제 ${String(m.number).padStart(2,'0')}</span></div>${window.RecipePhotos.section(m)}${window.MenuPractice?.summary(m)||''}${m.recipeSource?`<div class="recipe-source-label">${esc(m.recipeSource)} · 완성 그릇: <b>${esc(m.servingLabel)}</b></div>`:""}<div class="detail-section"><h3>기억할 핵심 규격</h3>${requirementsContent(m)}</div><div class="detail-section"><h3>지급 식재료 ${m.ingredients.length}종</h3><p class="small muted">지급량입니다. 양념 배합량과는 다릅니다.</p><div class="ingredient-reference">${m.ingredients.map(i=>`<div><span><b>${esc(i.name)}</b>${i.note?`<small>${esc(i.note)}</small>`:''}</span><strong>${esc(i.amount)}</strong></div>`).join('')}</div>${m.tools.length?`<p class="source-note">지급 도구: ${m.tools.map(i=>esc(i.name)+' '+esc(i.amount)+(i.note?' ('+esc(i.note)+')':'')).join(' · ')}. 식재료 분류 연습에서는 제외합니다.</p>`:''}</div><div class="detail-section"><h3>${m.recipeSource?"수업 레시피":"학습용 조리 흐름"} · ${m.steps.length}단계</h3>${sequence(m)}<div class="notice">${esc(m.tip)}</div><p class="source-note">${m.recipeSource?"보내주신 수업 레시피를 순서 카드와 받아쓰기에 함께 반영했습니다.":"암기 연습을 위한 예시입니다. 수업에서 배운 배합과 전처리 순서는 아래 메모에 기록하세요."}</p></div><div class="detail-section"><label for="dish-note"><b>나만의 메모</b></label><textarea id="dish-note" data-note="${m.id}" maxlength="10000" placeholder="수업에서 배운 배합, 헷갈리는 규격, 나만의 순서를 적어보세요.">${esc(data.notes[m.id]||'')}</textarea><div class="row between wrap"><span id="note-status" class="saved-indicator">이 브라우저에 저장됩니다</span><label class="small"><input type="checkbox" data-reviewed="${m.id}" ${data.reviewed.includes(m.id)?'checked':''}> 학습 완료</label></div></div>`,action('close','닫기','primary'));
+    $('#main').innerHTML=`<div class="recipe-page-nav">${action('guide','← 메뉴 목록','text-button')}${reviewedButton(m)}</div><article class="panel recipe-page" data-recipe-page="${m.id}" aria-labelledby="recipe-page-title"><header class="recipe-page-heading"><div class="eyebrow">메뉴 도감 / 메모·레시피</div><h1 id="recipe-page-title">${esc(m.name)}</h1></header><div class="detail-meta"><span class="badge">${m.category}</span><span class="badge">과제 시간 ${m.minutes}분</span><span class="badge">공개과제 ${String(m.number).padStart(2,'0')}</span></div>${window.IngredientWaterGroups.overview(m)}${window.RecipePhotos.section(m)}${window.MenuPractice?.summary(m)||''}${m.recipeSource?`<div class="recipe-source-label">${esc(m.recipeSource)} · 완성 그릇: <b>${esc(m.servingLabel)}</b></div>`:""}<div class="detail-section"><h3>기억할 핵심 규격</h3>${requirementsContent(m)}</div><div class="detail-section"><h3>지급 식재료 ${m.ingredients.length}종</h3>${window.IngredientWaterGroups.render(m)}${m.tools.length?`<p class="source-note">지급 도구: ${m.tools.map(i=>esc(i.name)+' '+esc(i.amount)+(i.note?' ('+esc(i.note)+')':'')).join(' · ')}. 식재료 분류 연습에서는 제외합니다.</p>`:''}</div><div class="detail-section"><h3>${m.recipeSource?"수업 레시피":"학습용 조리 흐름"} · ${m.steps.length}단계</h3>${sequence(m)}<div class="notice">${esc(m.tip)}</div><p class="source-note">${m.recipeSource?"보내주신 수업 레시피를 순서 카드와 받아쓰기에 함께 반영했습니다.":"암기 연습을 위한 예시입니다. 수업에서 배운 배합과 전처리 순서는 아래 메모에 기록하세요."}</p></div><div class="detail-section"><label for="dish-note"><b>나만의 메모</b></label><textarea id="dish-note" data-note="${m.id}" maxlength="10000" placeholder="수업에서 배운 배합, 헷갈리는 규격, 나만의 순서를 적어보세요.">${esc(data.notes[m.id]||'')}</textarea><div class="row between wrap"><span id="note-status" class="saved-indicator">이 브라우저에 저장됩니다</span><label class="small"><input type="checkbox" data-reviewed="${m.id}" ${data.reviewed.includes(m.id)?'checked':''}> 학습 완료</label></div></div><div class="recipe-page-actions">${action('guide','← 메뉴 목록으로 돌아가기')}</div></article>`;
   }
   function renderNotes(){
     const notes=menus.filter(m=>data.notes[m.id]?.trim());
-    $('#main').innerHTML=`<div class="page-head"><div><div class="eyebrow">MY STUDY LOG</div><h1>내 학습 노트</h1><p>연습 기록, 나만의 메모, 다시 볼 순서를 차곡차곡 모아요.</p></div>${data.history.length?action('clear-history','연습 기록 비우기','text-button'):''}</div><div class="tabs-small">${action('tab-highlights',`형광펜 구절 ${window.RecipeHighlights?.count()||0}`,`filter-button ${noteTab==='highlights'?'active':''}`)}${action('tab-history',`연습 기록 ${data.history.length}`,`filter-button ${noteTab==='history'?'active':''}`)}${action('tab-notes',`메뉴 메모 ${notes.length}`,`filter-button ${noteTab==='notes'?'active':''}`)}${action('tab-wrong',`오답노트 ${data.wrong.length}`,`filter-button ${noteTab==='wrong'?'active':''}`)}</div><div id="notes-content"></div><p class="source-note">기록은 현재 브라우저에 저장됩니다. 다른 기기와 자동으로 동기화되지 않으며 브라우저 데이터 삭제 시 사라집니다.</p>`;
+    $('#main').innerHTML=`<div class="page-head"><div><div class="eyebrow">MY STUDY LOG</div><h1>내 학습 노트</h1><p>연습 기록, 나만의 메모, 다시 볼 순서를 차곡차곡 모아요.</p></div>${data.history.length?action('clear-history','연습 기록 비우기','text-button'):''}</div><section class="panel" aria-label="기록 백업·옮기기"><h2>기록 백업·옮기기</h2><p>형광펜·분홍 표시·나만의 메모·직접 쓴 글을 새 사이트로 함께 옮겨요.</p><a href="study-transfer.html">전체 기록 백업·가져오기</a></section><div class="tabs-small">${action('tab-highlights',`형광펜 구절 ${window.RecipeHighlights?.count()||0}`,`filter-button ${noteTab==='highlights'?'active':''}`)}${action('tab-history',`연습 기록 ${data.history.length}`,`filter-button ${noteTab==='history'?'active':''}`)}${action('tab-notes',`메뉴 메모 ${notes.length}`,`filter-button ${noteTab==='notes'?'active':''}`)}${action('tab-wrong',`오답노트 ${data.wrong.length}`,`filter-button ${noteTab==='wrong'?'active':''}`)}</div><div id="notes-content"></div><p class="source-note">기록은 현재 브라우저에 저장됩니다. 다른 기기와 자동으로 동기화되지 않으며 브라우저 데이터 삭제 시 사라집니다.</p>`;
     if(noteTab==='highlights'){
       $('#notes-content').innerHTML=window.RecipeHighlights?.renderNotes()||'';
     }else if(noteTab==='wrong'){
@@ -181,7 +207,7 @@
     const orders=Object.fromEntries(data.selected.map(id=>[id,[]]));
     data.session={id:newId(),pair:[...data.selected],flowVersion:2,stage:0,duration:previewMinutes*60,remaining:previewMinutes*60,running:true,deadline:Date.now()+previewMinutes*60000,assignments:{},recall:Object.fromEntries(data.selected.map(id=>[id,''])),orders,sortChecked:false,compare:false,speed:1,recipeVersions:Object.fromEntries(data.selected.map(id=>[id,byId.get(id).recipeVersion||1]))};
     data.session.kitchen=window.StudyStudio.clean(data.session);
-    save();closeDialog();view='session';render(true);
+    save();closeDialog();navigate('session');
   }
   function showRequirements(){
     openDialog('시작 전, 요구사항 확인',`${data.session?'<div class="notice">새 연습을 시작하면 진행 중인 연습이 바뀝니다. 완료한 기록과 메뉴 메모는 유지됩니다.</div>':''}${selectedMenus().map(m=>`<div class="detail-section"><div class="row between"><h3>${m.name}</h3><span class="badge">${m.minutes}분</span></div>${requirementsContent(m)}</div>`).join('')}<div class="notice">위생복·위생모·앞치마·마스크를 준비하고, 화구는 1개만 사용합니다. 재료 상태는 시험 시작 전에 확인하세요.</div><label class="row small"><input id="ready" type="checkbox"> 두 메뉴의 규격과 준비사항을 확인했어요</label>`,action('close','돌아가기')+action('begin','확인하고 시작','primary'));
@@ -189,9 +215,9 @@
   function sortingRequirements(s){
     return `<details class="sorting-requirements"><summary><span class="requirements-when-closed">시험지 지급재료 펼쳐보기</span><span class="requirements-when-open">시험지 지급재료 접기</span><small>두 메뉴 함께 확인</small></summary><div class="sorting-requirements-content"><p class="small muted">시험지의 메뉴별 지급재료와 수량입니다. 목록을 보면서 재료를 나눠 보세요.</p><div class="sorting-requirements-grid">${s.pair.map((id,index)=>{
       const m=byId.get(id);
-      const ingredients=m.ingredients.map(i=>`<div><span><b>${esc(i.name)}</b>${i.note?`<small>${esc(i.note)}</small>`:''}</span><strong>${esc(i.amount)}</strong></div>`).join('');
+      const ingredients=window.IngredientWaterGroups.render(m,'pair');
       const tools=m.tools.length?`<p class="source-note">지급 도구: ${m.tools.map(i=>esc(i.name)+' '+esc(i.amount)+(i.note?' ('+esc(i.note)+')':'')).join(' · ')}</p>`:'';
-      return `<article class="sorting-requirements-menu"><div class="row between wrap"><span class="dish-index">MENU ${index?'B':'A'}</span><span class="small muted">제한 시간 ${m.minutes}분</span></div><h3>${esc(m.name)}</h3><div class="ingredient-reference"><div class="small muted"><span>재료명 · 비고</span><strong>지급량</strong></div>${ingredients}</div>${tools}</article>`;
+      return `<article class="sorting-requirements-menu"><div class="row between wrap"><span class="dish-index">MENU ${index?'B':'A'}</span><span class="small muted">제한 시간 ${m.minutes}분</span></div><h3>${esc(m.name)}</h3>${ingredients}${tools}</article>`;
     }).join('')}</div></div></details>`;
   }
   function orderingRequirements(s){
@@ -203,7 +229,7 @@
   function renderSession(){
     const s=data.session;if(!s){view='practice';render();return;}
     const [a,b]=s.pair.map(id=>byId.get(id));
-    $('#main').innerHTML=`<div class="session-top"><div>${action('leave','← 연습 홈','text-button')}<h2>${a.name} <span class="muted">+</span> ${b.name}</h2></div><div class="row wrap"><div><span class="small muted">남은 연습 시간</span> <span class="timer" id="timer">${formatTime(sessionRemaining())}</span></div>${action('pause',s.running?'일시정지':'계속','', 'id="pause-button"')}<label class="speed-control">배속 <select id="timer-speed" aria-label="연습 타이머 배속">${[1,2,4].map(n=>`<option value="${n}" ${s.speed===n?'selected':''}>${n}×</option>`).join('')}</select></label>${action('session-req','규격 확인','text-button')}</div></div><ol class="stepper">${['재료 나누기','순서 떠올리기','순서 완성하기'].map((t,i)=>`<li class="${i===s.stage?'active':i<s.stage?'done':''}" ${i===s.stage?'aria-current="step"':''}>0${i+1} &nbsp; ${t}</li>`).join('')}</ol>${s.stage===0?sortingRequirements(s):s.stage===1?orderingRequirements(s):''}${window.ClassroomRecipes?.forPair(s.pair)||''}<section class="panel" id="stage"></section>`;
+    $('#main').innerHTML=`<div class="session-top"><div>${action('leave','← 연습 홈','text-button')}<h2>${a.name} <span class="muted">+</span> ${b.name}</h2></div><div class="row wrap"><div><span class="small muted">남은 연습 시간</span> <span class="timer" id="timer">${formatTime(sessionRemaining())}</span></div>${action('pause',s.running?'일시정지':'계속','', 'id="pause-button"')}<label class="speed-control">배속 <select id="timer-speed" aria-label="연습 타이머 배속">${[1,2,4].map(n=>`<option value="${n}" ${s.speed===n?'selected':''}>${n}×</option>`).join('')}</select></label>${action('session-req','규격 확인','text-button')}</div></div>${window.IngredientWaterGroups?.pairOverview(s.pair,'session')||''}<ol class="stepper">${['재료 나누기','순서 떠올리기','순서 완성하기'].map((t,i)=>`<li class="${i===s.stage?'active':i<s.stage?'done':''}" ${i===s.stage?'aria-current="step"':''}>0${i+1} &nbsp; ${t}</li>`).join('')}</ol>${s.stage===0?sortingRequirements(s):s.stage===1?orderingRequirements(s):''}${window.ClassroomRecipes?.forPair(s.pair)||''}<section class="panel" id="stage"></section>`;
     if(s.stage===0)renderSorting();if(s.stage===1)renderOrdering();if(s.stage===2)renderRecall();updateTimer();
   }
   function renderSorting(){window.StudyStudio.sorting();}
@@ -228,7 +254,29 @@
     if(data.session.running&&remaining<=0){pause();toast('연습 시간이 끝났어요. 남은 단계는 계속 복습할 수 있습니다.');}
     const button=$('#pause-button');button.textContent=data.session.remaining<=0?'시간 종료':data.session.running?'일시정지':'계속';button.disabled=remaining<=0;
   }
-  function navigate(next){if(view==='session')pause();view=next;render(true);}
+  function updateRoute(){
+    const url=new URL(location.href);
+    url.searchParams.delete('menu');url.searchParams.delete('view');
+    if(view==='recipe')url.searchParams.set('menu',detailId);
+    else if(view!=='practice')url.searchParams.set('view',view);
+    url.hash='';
+    if(url.href!==location.href)history.pushState(null,'',url);
+  }
+  function navigate(next){
+    if(view==='session')pause();view=next;
+    document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
+    updateRoute();render(true);
+  }
+  function readRoute(){
+    if(view==='session')pause();
+    const params=new URLSearchParams(location.search),id=params.get('menu'),next=params.get('view');
+    detailId=byId.has(id)?id:null;
+    view=detailId?'recipe':['guide','notes','session'].includes(next)?next:'practice';
+    if(view==='session'&&!data.session)view='practice';
+    document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
+    render(true);
+  }
+  window.addEventListener('popstate',readRoute);
   window.CookingLab.install({course:'jp',host:'.header-inner nav',onOpen:()=>{if(data.session?.running){pause();updateTimer();}}});
   window.StudyStudio.init({
     session:()=>data.session,ingredients:mergeIngredients,quantity,action,save,toast,
@@ -264,10 +312,15 @@
     if(type==='clear-date'){data.examDate='';save();closeDialog();render();return;}
     if(type==='start'){showRequirements();return;}
     if(type==='begin'){startSession();return;}
-    if(type==='resume'){view='session';resumeTimer();render(true);return;}
+    if(type==='resume'){navigate('session');resumeTimer();updateTimer();return;}
     if(type==='pause'){data.session.running?pause():resumeTimer();updateTimer();return;}
     if(type==='session-req'){openDialog('현재 메뉴의 핵심 규격',data.session.pair.map(id=>`<div class="detail-section"><h3>${byId.get(id).name}</h3>${requirementsContent(byId.get(id))}</div>`).join(''),action('close','계속 연습','primary'));return;}
     if(type==='detail'){detail(button.dataset.id);return;}
+    if(type==='toggle-reviewed'){
+      const id=button.dataset.id;if(!byId.has(id))return;
+      const checked=!data.reviewed.includes(id),saved=setReviewed(id,checked);
+      if(saved)toast(checked?`${byId.get(id).name} 학습 완료로 표시했습니다.`:`${byId.get(id).name} 학습 완료를 해제했습니다.`);return;
+    }
     if(type==='clear-search'){guideQuery='';guideCategory='전체';renderGuide();return;}
     if(type==='check-sort'){const s=data.session,items=mergeIngredients(s.pair);if(items.some(i=>!s.assignments[i.name])){toast('모든 재료를 분류한 뒤 확인해 주세요.');return;}s.sortChecked=true;save();renderSorting();toast('분류 결과를 확인하고 다음 단계로 넘어가세요.');return;}
     if(type==='to-recall'){if(!data.session.sortChecked)return;data.session.stage=2;save();render(true);return;}
@@ -290,7 +343,7 @@
     const el=event.target;
     if(el.id==='timer-speed'&&data.session){const running=data.session.running;pause();data.session.speed=[1,2,4].includes(Number(el.value))?Number(el.value):1;if(running)resumeTimer();save();updateTimer();}
     if(el.id==='category'){guideCategory=el.value;renderCatalog();}
-    if(el.dataset.reviewed){const set=new Set(data.reviewed);el.checked?set.add(el.dataset.reviewed):set.delete(el.dataset.reviewed);data.reviewed=[...set];save();}
+    if(el.dataset.reviewed){const saved=setReviewed(el.dataset.reviewed,el.checked);if(saved)toast(el.checked?'학습 완료로 표시했습니다. 다시 누르면 해제됩니다.':'학습 완료를 해제했습니다.');}
   });
   $('#dialog').addEventListener('close',()=>{
     if(['practice','guide','notes'].includes(view))render();
@@ -310,8 +363,6 @@
     render();
   });
   setInterval(updateTimer,500);
-  render();
-  const linkedMenu=new URLSearchParams(location.search).get('menu');
-  if(byId.has(linkedMenu)){view='guide';render();detail(linkedMenu);}
+  readRoute();
   if(storageIssue)setTimeout(()=>toast(storageIssue),200);
 })();
