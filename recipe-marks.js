@@ -5,11 +5,13 @@ window.RecipeMarks = (() => {
   const pairs = new Map((window.CLASSROOM_PAIR_RECIPES || []).map(p => [p.id, p]));
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let hooks = {};
-  const isSummary = kind => kind === 'summary-sauces' || kind === 'summary-sizes';
+  const isCatalog = kind => kind === 'catalog-focus' || kind === 'catalog-cooking' || kind === 'catalog-measures';
+  const isSummary = kind => kind === 'summary-sauces' || kind === 'summary-sizes' || isCatalog(kind);
   const isComparison = kind => kind === 'comparison-writing' || kind === 'comparison-fact';
 
   function source(kind, id) {
     if (isComparison(kind)) return window.ComparisonHighlights?.source(kind,id);
+    if (isCatalog(kind)) return window.CatalogStudy?.source(kind,id);
     if (isSummary(kind)) {
       const m = menus.get(id), entries = window.LESSON_STUDY_NOTES?.[id]?.[kind.slice(8)];
       return m && entries && {title:m.name, menus:[id], steps:entries.map(row=>row[1]), labels:entries.map(row=>row[0]), summary:true};
@@ -95,10 +97,11 @@ window.RecipeMarks = (() => {
   }
   function reveal(item) {
     const {ref} = locate(item); if (!ref) return;
-    hooks.open?.(source(item.kind,item.sourceId).menus[0]);
+    if (isCatalog(item.kind)) hooks.openCatalog?.(item.sourceId);
+    else hooks.open?.(source(item.kind,item.sourceId).menus[0]);
     if (item.kind === 'menu') document.querySelector(`[data-lesson-menu="${item.sourceId}"] [data-lesson-mode="read"]`)?.click();
-    if (isSummary(item.kind)) document.querySelector(`[data-lesson-menu="${item.sourceId}"] [data-lesson-mode="summary"]`)?.click();
-    const scope = isSummary(item.kind) ? document.querySelector(`[data-lesson-menu="${item.sourceId}"] [data-lesson-panel="summary"]`) : document;
+    if (isSummary(item.kind) && !isCatalog(item.kind)) document.querySelector(`[data-lesson-menu="${item.sourceId}"] [data-lesson-mode="summary"]`)?.click();
+    const scope = isSummary(item.kind) && !isCatalog(item.kind) ? document.querySelector(`[data-lesson-menu="${item.sourceId}"] [data-lesson-panel="summary"]`) : document;
     const row = [...(scope?.querySelectorAll('[data-recipe-mark-row]')||[])].find(el => el.dataset.recipeMarkRow === ref);
     if (!row) return;
     const pair = row.closest('details.classroom-pair'); if (pair) pair.open = true;
@@ -107,5 +110,5 @@ window.RecipeMarks = (() => {
     row.focus({preventScroll:true});
     return row;
   }
-  return {combineRanges,layerSegments,wrap,toolbar,summary,summaryToolbar,caption,isSummary,isComparison,reveal,source,target,locate,legacy,normalizeItem,init:options=>{hooks=options;}};
+  return {combineRanges,layerSegments,wrap,toolbar,summary,summaryToolbar,caption,isSummary,isCatalog,isComparison,reveal,source,target,locate,legacy,normalizeItem,init:options=>{hooks=options;}};
 })();

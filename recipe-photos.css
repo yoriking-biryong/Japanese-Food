@@ -20,3 +20,6 @@
 .photo-recall-answer{padding-top:16px;display:flex;flex-direction:column;gap:12px}
 .menu-item:has(.photo-recall){border:1px solid var(--line);background:white;align-self:start}
 .menu-item .photo-recall-answer .text-button{padding:0;white-space:normal;text-align:right;line-height:1.5}
+
+/* Compact serving dishes beside menu titles; hidden with the name in recall mode. */
+.menu-serving-label{display:inline-block;max-width:100%;margin-inline-start:.35rem;font-size:.8125rem;line-height:1.6;font-weight:500;color:#52657d;vertical-align:middle;white-space:normal;overflow-wrap:anywhere}

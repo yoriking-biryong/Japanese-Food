@@ -3,8 +3,9 @@ window.RecipeHighlights = (() => {
   const KEY='ilsik-study:recipe-highlights:v2', LEGACY_KEY='ilsik-study:recipe-highlights:v1', marks=window.RecipeMarks;
   // Keep comparison records separate so existing open tabs can still read recipe v2.
   const SUMMARY_KEY='ilsik-study:summary-highlights:v1';
+  const CATALOG_KEY='ilsik-study:catalog-highlights:v1';
   const COMPARISON_KEY='ilsik-study:comparison-highlights:v1';
-  const bucket=kind=>marks.isComparison(kind)?'comparison':marks.isSummary(kind)?'summary':'recipe';
+  const bucket=kind=>marks.isCatalog(kind)?'catalog':marks.isComparison(kind)?'comparison':marks.isSummary(kind)?'summary':'recipe';
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const same=(a,b)=>a.kind===b.kind&&a.sourceId===b.sourceId&&a.text===b.text&&(bucket(a.kind)==='recipe'||a.label===b.label);
   let suppressDoubleSelection=false,hooks={},readFailed=false,blockedUntil=0,migration=null,migrationNotice='',readable=[];
@@ -51,7 +52,10 @@ window.RecipeHighlights = (() => {
       readable=[...recipes,...summaries];
       const rawComparison=localStorage.getItem(COMPARISON_KEY);
       const comparisons=rawComparison===null?[]:validate(JSON.parse(rawComparison),1,'comparison');
-      readFailed=false;return [...recipes,...summaries,...comparisons];
+      readable=[...recipes,...summaries,...comparisons];
+      const rawCatalog=localStorage.getItem(CATALOG_KEY);
+      const catalogs=rawCatalog===null?[]:validate(JSON.parse(rawCatalog),1,'catalog');
+      readFailed=false;return [...recipes,...summaries,...comparisons,...catalogs];
     }catch{readFailed=true;return null;}
   }
   let items=read()||readable;
@@ -69,7 +73,7 @@ window.RecipeHighlights = (() => {
   }
   function commit(next,text,kind){
     const group=bucket(kind),saved=next.filter(x=>bucket(x.kind)===group);
-    try{localStorage.setItem(group==='comparison'?COMPARISON_KEY:group==='summary'?SUMMARY_KEY:KEY,JSON.stringify(group!=='recipe'?{version:1,items:saved}:{version:2,items:saved,migration}));}
+    try{localStorage.setItem(group==='catalog'?CATALOG_KEY:group==='comparison'?COMPARISON_KEY:group==='summary'?SUMMARY_KEY:KEY,JSON.stringify(group!=='recipe'?{version:1,items:saved}:{version:2,items:saved,migration}));}
     catch{message('형광펜을 저장하지 못했어요. 기존 표시는 유지했습니다.');return false;}
     items=next;paint();hooks.changed?.();message(text);return true;
   }
@@ -146,11 +150,11 @@ window.RecipeHighlights = (() => {
     return esc(item.text.slice(0,item.start))+marks.layerSegments([item]).map(range=>`<mark data-highlight-id="${esc(item.id)}" class="${range.emphasized?'highlight-emphasis':''}">${esc(item.text.slice(range.start,range.end))}</mark>`).join('')+esc(item.text.slice(item.end));
   }
   function renderNotes(){
-    if(!items.length)return `<section class="empty"><h2>필요한 구절이나 문장 전체를 형광펜으로 표시해요</h2><p>레시피·소스·치수 정리표나 직접 쓴 글의 비교 결과를 드래그하면 선택한 범위가 여기에 저장돼요.<br>표시 위를 다시 드래그하면 더 넓고 진한 보라색으로 강조해요. 표시를 더블클릭하면 그 구절의 겹친 표시를 모두 지워요.</p><button type="button" class="primary" data-action="guide">레시피에서 형광펜 표시하기</button><p class="recipe-highlight-status" role="status">${esc(status())}</p></section>`;
+    if(!items.length)return `<section class="empty"><h2>필요한 구절이나 문장 전체를 형광펜으로 표시해요</h2><p>메뉴 도감·레시피·소스·치수 정리표나 직접 쓴 글의 비교 결과를 드래그하면 선택한 범위가 여기에 저장돼요.<br>표시 위를 다시 드래그하면 더 넓고 진한 보라색으로 강조해요. 표시를 더블클릭하면 그 구절의 겹친 표시를 모두 지워요.</p><button type="button" class="primary" data-action="guide">레시피에서 형광펜 표시하기</button><p class="recipe-highlight-status" role="status">${esc(status())}</p></section>`;
     const groups=new Map();[...items].sort((a,b)=>b.createdAt-a.createdAt).forEach(x=>{const key=`${x.kind}:${x.sourceId}`;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x);});
     return `<section class="recipe-highlight-notes" aria-label="형광펜 구절"><div class="recipe-review-start"><div><h2>형광펜 구절만 복습하기</h2><p>형광펜으로 표시한 ${items.length}개 범위에서 빈칸을 만들어요. 문장 전체 표시도 함께 모았어요.</p></div><button type="button" class="primary" data-highlight-review>형광펜 전체 빈칸 맞히기 →</button></div><p class="recipe-highlight-status" role="status" aria-live="polite">${esc(status())}</p>${[...groups.values()].map(group=>{
       const first=group[0],info=marks.source(first.kind,first.sourceId);
-      return `<article class="panel recipe-mark-group"><div class="panel-head"><div><span class="eyebrow">${info.comparison?(first.kind==='comparison-writing'?'직접 쓰고 비교 · 내가 쓴 문장':'직접 쓰고 비교 · 핵심 확인'):info.summary?'비교하며 외우기 · '+(first.kind==='summary-sauces'?'소스·용량':'치수·제출'):first.kind==='pair'?'함께 만드는 순서':'한 메뉴 레시피'}</span><h2>${esc(info.title)}</h2></div><span class="badge">형광펜 ${group.length}</span></div><ul>${group.map(x=>{const {ref}=marks.locate(x),date=new Date(x.createdAt),caption=marks.caption(x);return `<li class="recipe-mark-note"><div class="recipe-mark-meta"><strong>${esc(caption)}</strong><time datetime="${date.toISOString()}">${date.toLocaleDateString('ko-KR')} 표시</time></div><p class="recipe-highlight-quote">${quote(x)}</p><div class="recipe-mark-note-actions">${ref?`<button type="button" data-highlight-open="${esc(x.id)}" aria-label="${esc(info.title+' '+caption)} 형광펜 위치 보기">${info.summary?'정리표':'레시피'}에서 보기 ↗</button>`:''}<button type="button" class="text-button" data-highlight-remove="${esc(x.id)}" aria-label="${esc(info.title+' '+caption)} 형광펜 해제">형광펜 해제</button></div></li>`;}).join('')}</ul></article>`;
+      return `<article class="panel recipe-mark-group"><div class="panel-head"><div><span class="eyebrow">${info.catalog?'메뉴 도감 · '+(first.kind==='catalog-focus'?'핵심 요약':first.kind==='catalog-measures'?'소스·계량':'재료별 조리 순서'):info.comparison?(first.kind==='comparison-writing'?'직접 쓰고 비교 · 내가 쓴 문장':'직접 쓰고 비교 · 핵심 확인'):info.summary?'비교하며 외우기 · '+(first.kind==='summary-sauces'?'소스·용량':'치수·제출'):first.kind==='pair'?'함께 만드는 순서':'한 메뉴 레시피'}</span><h2>${esc(info.title)}</h2></div><span class="badge">형광펜 ${group.length}</span></div><ul>${group.map(x=>{const {ref}=marks.locate(x),date=new Date(x.createdAt),caption=marks.caption(x);return `<li class="recipe-mark-note"><div class="recipe-mark-meta"><strong>${esc(caption)}</strong><time datetime="${date.toISOString()}">${date.toLocaleDateString('ko-KR')} 표시</time></div><p class="recipe-highlight-quote">${quote(x)}</p><div class="recipe-mark-note-actions">${ref?`<button type="button" data-highlight-open="${esc(x.id)}" aria-label="${esc(info.title+' '+caption)} 형광펜 위치 보기">${info.catalog?'도감':info.summary?'정리표':'레시피'}에서 보기 ↗</button>`:''}<button type="button" class="text-button" data-highlight-remove="${esc(x.id)}" aria-label="${esc(info.title+' '+caption)} 형광펜 해제">형광펜 해제</button></div></li>`;}).join('')}</ul></article>`;
     }).join('')}</section>`;
   }
   document.addEventListener('click',event=>{
@@ -159,6 +163,6 @@ window.RecipeHighlights = (() => {
     if(el.hasAttribute('data-highlight-review'))window.RecipeReview?.open('highlight',items.map(x=>({...x})),el);
     if(el.hasAttribute('data-highlight-open')){const item=items.find(x=>x.id===el.dataset.highlightOpen);if(!item)return;const row=marks.reveal(item);row?.querySelector(`[data-highlight-id="${item.id}"]`)?.scrollIntoView({block:'center'});}
   });
-  window.addEventListener('storage',event=>{if(event.key!==KEY&&event.key!==SUMMARY_KEY&&event.key!==COMPARISON_KEY&&event.key!==null)return;const fresh=read();if(fresh===null){message('다른 창의 형광펜 기록을 읽지 못했어요. 현재 기록을 유지합니다.');return;}items=fresh;paint();hooks.changed?.();});
-  return {decorate,renderNotes,add,merge,status,count:()=>items.length,forMenu:id=>items.filter(x=>x.kind==='menu'&&x.sourceId===id).map(x=>({...x})),init:options=>{hooks=options;}};
+  window.addEventListener('storage',event=>{if(event.key!==CATALOG_KEY&&event.key!==KEY&&event.key!==SUMMARY_KEY&&event.key!==COMPARISON_KEY&&event.key!==null)return;const fresh=read();if(fresh===null){message('다른 창의 형광펜 기록을 읽지 못했어요. 현재 기록을 유지합니다.');return;}items=fresh;paint();hooks.changed?.();});
+  return {decorate,paint,renderNotes,add,merge,status,count:()=>items.length,forMenu:id=>items.filter(x=>x.kind==='menu'&&x.sourceId===id).map(x=>({...x})),init:options=>{hooks=options;}};
 })();
