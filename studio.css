@@ -25,3 +25,14 @@
 .cook-food-wrap.on-counter .food-picture{filter:grayscale(1)}
 .cook-food-wrap.on-counter .food small{color:#5f6873}
 .cook-food-wrap.on-counter .tray-menu{background:#dfe3e7;color:#5f6873}
+
+/* Keep the same A/B/common plate layout in the cooking stage. */
+.classified-tray>p{font-size:13px;margin-bottom:12px}
+.classified-counter .plate-target{pointer-events:none}
+.classified-counter .food.classified-food{width:min(47px,calc(var(--tile)*1cqw));max-width:100%;height:auto;aspect-ratio:1;min-height:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;pointer-events:auto}
+.classified-counter .food.classified-food:hover{background:transparent;box-shadow:none;outline:2px solid #8097b8;outline-offset:1px}
+.classified-counter .food.classified-food.selected{outline:3px solid #365d99;outline-offset:1px}
+.classified-counter .classified-food .food-picture{width:100%;height:auto;aspect-ratio:1}
+.classified-counter .classified-food .food-name,.classified-counter .classified-food small{display:none}
+.classified-counter .classified-food.on-counter .food-picture{filter:grayscale(1);opacity:.55}
+.classified-counter .classified-food.incorrect{outline:2px solid #bc571e;outline-offset:1px}
