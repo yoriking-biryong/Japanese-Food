@@ -1,0 +1,28 @@
+.catalog-study .recipe-mark-row{padding:0;border-radius:0;min-width:0}
+.catalog-study .recipe-mark-content>p{padding:0;margin:0;line-height:1.8}
+.catalog-study>.recipe-mark-row{margin:12px 0 8px}
+.catalog-study .focus-edit-tools{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+.catalog-study .focus-edit-tools button{font-size:.85rem}
+.catalog-task{min-width:0}
+.catalog-task+.catalog-task{margin-top:6px}
+.catalog-study .cooking-card-summary dd{font-size:.92rem}
+.catalog-study .focus-editor,.catalog-editor{padding:12px;margin:8px 0 16px;border:1px solid #c7d6ea;border-radius:8px;background:#f5f8fc;min-width:0}
+.catalog-study textarea,.catalog-study select{width:100%;min-width:0;box-sizing:border-box}
+.catalog-study .focus-editor-actions,.catalog-editor-actions,.catalog-row-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.catalog-study .focus-editor-actions button,.catalog-editor button{font-size:.82rem;padding:7px 10px}
+.catalog-editor h4{margin:0 0 8px}
+.catalog-edit-row{min-width:0;margin:12px 0;padding:10px;border:1px solid #d5e0ef;border-radius:6px;background:#fff}
+.catalog-edit-row legend{font-size:.85rem;font-weight:700;color:#284c7a}
+.catalog-edit-row label{display:block;margin-top:6px;font-size:.8rem;color:#596b84}
+.catalog-edit-row textarea{display:block;min-height:70px;margin-top:4px;font:inherit;font-size:.9rem;line-height:1.6}
+.catalog-editor [data-catalog-message]{line-height:1.7}
+.catalog-editor button:disabled{opacity:.4;cursor:default}
+.catalog-measures{margin:14px 0;padding:12px;border:1px solid #e3d8b9;border-radius:8px;background:#fffdf7}
+.catalog-measures-heading{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 8px;margin-bottom:8px}
+.catalog-measures-heading h4{margin:0;font-size:.9rem;color:#77580c}
+.catalog-measures-heading span{font-size:.73rem;color:#746443}
+.catalog-measures .recipe-mark-content>p{white-space:pre-line;font-size:.88rem;line-height:1.9;color:#293b52;overflow-wrap:anywhere}
+.catalog-measures strong{font-weight:650;color:#4d607b}
+.catalog-measures .focus-edit-tools{margin:10px 0 0}
+.catalog-measures .catalog-editor{margin:10px 0 0;background:#fff}
+.catalog-measures textarea{font:inherit;font-size:.85rem;line-height:1.8;min-height:190px}

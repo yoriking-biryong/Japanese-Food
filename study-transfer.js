@@ -10,6 +10,9 @@ window.StudyTransfer = (() => {
     'ilsik-study:comparison-highlights:v1': '직접 쓰고 비교 형광펜',
     'ilsik-study:comparison-pink:v1': '내 글·수업 단계 분홍 표시',
     'ilsik-study:focus-overrides:v1': '직접 수정한 요약',
+    'ilsik-study:catalog-highlights:v1': '메뉴 도감 형광펜',
+    'ilsik-study:catalog-cooking:v1': '직접 수정한 도감 조리 순서',
+    'ilsik-study:catalog-measures:v1': '직접 수정한 도감 계량 요약',
     'ilsik-study:ingredient-water-groups:v1': '함께 조리할 재료 표시 설정',
     'cooking-lab:v1': '치수·그릇 연습 기록과 설정'
   };
@@ -35,7 +38,7 @@ window.StudyTransfer = (() => {
       throw Error('전체 기록 백업 JSON 파일을 선택해 주세요. 수정 요약 전용 파일은 사용할 수 없습니다.');
     }
     const entries = Object.entries(value.entries);
-    if (!entries.length || entries.length > 29) throw Error('가져올 기록이 없거나 파일 형식이 올바르지 않습니다.');
+    if (!entries.length || entries.length > Object.keys(names).length + 19) throw Error('가져올 기록이 없거나 파일 형식이 올바르지 않습니다.');
     for (const [key, raw] of entries) {
       if (!allowed(key) || typeof raw !== 'string') throw Error('알 수 없는 기록이 들어 있습니다. 이 연습장에서 내보낸 파일을 선택해 주세요.');
       if (key.endsWith('ingredient-water-groups:v1')) {
@@ -89,6 +92,9 @@ window.StudyTransfer = (() => {
       '메뉴별 직접 쓴 글': Object.keys(entries).filter(k => k.startsWith('ilsik-study:menu-writing:') && get(k).text?.trim()).length,
       '레시피 형광펜': items(Object.hasOwn(entries, 'ilsik-study:recipe-highlights:v2') ? 'ilsik-study:recipe-highlights:v2' : 'ilsik-study:recipe-highlights:v1'),
       '비교하며 외우기 형광펜': items('ilsik-study:summary-highlights:v1'),
+      '메뉴 도감 형광펜': items('ilsik-study:catalog-highlights:v1'),
+      '수정한 도감 조리 순서': Object.keys(get('ilsik-study:catalog-cooking:v1').menus || {}).length,
+      '수정한 도감 계량 요약': Object.keys(get('ilsik-study:catalog-measures:v1').menus || {}).length,
       '직접 쓰고 비교 형광펜': items('ilsik-study:comparison-highlights:v1'),
       '분홍 표시': items('ilsik-study:comparison-pink:v1'),
       '수정 요약': Object.keys(get('ilsik-study:focus-overrides:v1').summaries || {}).length,

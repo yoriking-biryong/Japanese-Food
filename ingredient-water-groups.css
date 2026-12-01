@@ -76,3 +76,13 @@
 @media(max-width:600px){.cooking-pair-grid{grid-template-columns:1fr;padding:12px}.cooking-start{margin:0 12px 4px;padding:12px}.cooking-quiz-controls{padding:12px}.cooking-answer{font-size:1rem}}
 @media(max-width:600px){.cooking-overview-grid{grid-template-columns:1fr;gap:8px;padding:12px}.cooking-overview-extra{padding:0 12px}.cooking-overview-extra>div{display:block}.cooking-overview-extra dt{margin-bottom:4px}}
 @media(max-width:600px){.water-toolbar{padding:12px;gap:10px;align-items:flex-start}.water-toolbar p{max-width:180px}.water-group{padding:13px}.water-toggle{padding:8px}.water-group header{align-items:flex-start}}
+
+/* Compact heating reminders on the menu catalog cards. */
+.cooking-card-summary{margin:0;padding:10px 0;border-top:1px solid #dbe3ec;border-bottom:1px solid #dbe3ec;display:grid;gap:8px}
+.cooking-card-summary>div{display:grid;grid-template-columns:4em minmax(0,1fr);align-items:start;gap:8px}
+.cooking-card-summary dt{font-size:.875rem;line-height:1.8;font-weight:750;color:#284c7a;white-space:nowrap}
+.cooking-card-summary dd{margin:0;font-size:1rem;line-height:1.6;color:#293b52;overflow-wrap:anywhere}
+.cooking-card-summary .cooking-card-blanch dt{color:#28634d}
+.cooking-card-summary .cooking-card-reduce dt{color:#80551f}
+.cooking-card-summary .cooking-card-grill dt{color:#8a4738}
+@media(max-width:600px){.cooking-card-summary>div{grid-template-columns:1fr;gap:1px}.cooking-card-summary{gap:10px}}

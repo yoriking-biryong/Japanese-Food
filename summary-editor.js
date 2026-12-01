@@ -44,6 +44,7 @@ window.SummaryEditor=(()=>{
   }
   function refresh(){
     document.querySelectorAll('[data-focus-menu]').forEach(el=>{const menu=menus.get(el.dataset.focusMenu);if(menu)el.innerHTML=html(menu);});
+    window.RecipeHighlights?.paint();
   }
   function status(id,text){document.querySelectorAll(`[data-focus-status="${id}"]`).forEach(el=>el.textContent=text);}
   function close(id){

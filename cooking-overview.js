@@ -42,6 +42,17 @@
   };
   return `${withStart?startBlock(window.COOKING_STARTS[menu.id].steps):''}<dl class="cooking-overview-grid">${categories.map(([key,label])=>`<div class="cooking-operation cooking-${key}${actions.some(action=>action.kind===key)?'':' cooking-empty'}"><dt>${label}</dt><dd>${tasks(key)}</dd></div>`).join('')}</dl>${plan.extra?.length?`<dl class="cooking-overview-extra">${plan.extra.map(([label])=>`<div><dt>${esc(label)}</dt><dd>${tasks('extra')}</dd></div>`).join('')}</dl>`:''}`;
  }
+ function compact(menu){
+  const actions=(window.COOKING_ACTIONS?.[menu.id]||[]).filter(([kind,,,caption])=>caption&&categories.some(([key])=>key===kind));
+  if(!actions.length)return '';
+  const groups=[];
+  actions.forEach(([kind,,,text],index)=>{
+   let group=groups[groups.length-1];
+   if(!group||group.kind!==kind){group={kind,label:categories.find(([key])=>key===kind)[1],tasks:[]};groups.push(group);}
+   group.tasks.push({text,order:index+1});
+  });
+  return `<dl class="cooking-card-summary" aria-label="재료별 조리 순서 요약">${groups.map(({kind,label,tasks})=>`<div class="cooking-card-${kind}"><dt>${label}</dt><dd>${tasks.map(({text,order})=>`<span data-cooking-card-order="${order}"><b>${order}.</b> ${esc(text)}</span>`).join(' → ')}</dd></div>`).join('')}</dl>`;
+ }
  function frame(id,title,body,enabled){
   return `<section class="cooking-overview" data-cooking-study aria-label="${esc(title)}"><div class="water-toolbar"><b>${title.startsWith('두 메뉴')?'두 메뉴 조리할 것 한눈에':'조리할 것 한눈에'}</b><button type="button" class="water-toggle" role="switch" aria-label="${title.startsWith('두 메뉴')?'두 메뉴 ':''}조리할 것 한눈에 보기" aria-checked="${enabled}" aria-controls="${id}" data-water-toggle data-cooking-toggle><span class="water-switch-track" aria-hidden="true"></span><span data-water-state aria-hidden="true">${enabled?'켜짐':'꺼짐'}</span></button></div><div id="${id}" data-cooking-content ${enabled?'':'hidden'}><div class="cooking-quiz-controls"><button type="button" data-cook-action="toggle" aria-pressed="false">재료 가리고 풀기</button><button type="button" data-cook-action="check" hidden>정답 확인</button><button type="button" data-cook-action="reveal" hidden>정답 보기</button><button type="button" data-cook-action="reset" hidden>다시 풀기</button></div><div data-cooking-prompts>${body}</div><p class="cooking-quiz-status" role="status" aria-live="polite"></p><p class="cooking-overview-note">작업 앞 번호 = 각 메뉴의 실제 조리 순서 · 끓·데·졸·구 분류 유지 · 데칠 것에 삶기 포함</p></div></section>`;
  }
@@ -111,5 +122,5 @@
  document.addEventListener('keydown',event=>{
   if(event.key==='Enter'&&!event.isComposing&&event.target.matches('.cooking-answer')){event.preventDefault();check(event.target.closest('[data-cooking-study]'));}
  });
- window.CookingOverview={render,pair};
+ window.CookingOverview={render,pair,compact};
 })();
